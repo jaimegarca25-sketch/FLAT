@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAT - Smash Burgers de Autor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/"></script>
+    <!-- React y Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Google Fonts: Syne y Montserrat -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Syne:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4D0011; 
+            --primary-hover: #630d16;
+            --bg: #FDFDFB; 
+            --border-color: rgba(77, 0, 17, 0.15);
+        }
+        
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: var(--bg);
+            color: var(--primary);
+            letter-spacing: -0.01em;
+        }
+
+        .font-title { font-family: 'Syne', sans-serif; }
+        
+        .border-thin { border: 1px solid var(--border-color); }
+        .border-b-thin { border-bottom: 1px solid var(--border-color); }
+
+        .transition-soft { transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(77, 0, 17, 0.3); }
+
+        html { scroll-behavior: smooth; }
+        
+        .btn-minimal {
+            border: 1px solid var(--primary);
+            padding: 1rem 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            font-size: 0.6rem;
+            font-weight: 600;
+            transition: all 0.4s;
+            color: var(--primary);
+        }
+        .btn-minimal:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .step-label {
+            font-size: 0.65rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        /* Opciones con color más fuerte por defecto */
+        .option-item {
+            color: var(--primary);
+            opacity: 0.8;
+            border: 1.5px solid rgba(77, 0, 17, 0.3);
+            font-weight: 500;
+        }
+        .option-item:hover { 
+            opacity: 1; 
+            border-color: var(--primary);
+        }
+        
+        /* Estado seleccionado: fondo sólido y texto blanco */
+        .option-selected {
+            background-color: var(--primary) !important;
+            color: white !important;
+            opacity: 1 !important;
+            border-color: var(--primary) !important;
+            box-shadow: 0 4px 12px rgba(77, 0, 17, 0.2);
+        }
+
+        .cart-item-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [cart, setCart] = useState([]);
+            
+            // Estados de selección para la burger actual
+            const [selectedPatty, setSelectedPatty] = useState(null);
+            const [selectedBun, setSelectedBun] = useState(null);
+            const [selectedSauces, setSelectedSauces] = useState([]);
+            const [extras, setExtras] = useState([]);
+            
+            const [showCheckout, setShowCheckout] = useState(false);
+            const [customerName, setCustomerName] = useState("");
+            const [pickupTime, setPickupTime] = useState("");
+            
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const patties = [
+                { id: 'P1', name: 'Simple Smash', price: 10.50 },
+                { id: 'P2', name: 'Doble Smash', price: 13.90 },
+                { id: 'P3', name: 'Triple Smash', price: 16.50 },
+            ];
+
+            const buns = [
+                { id: 'B1', name: 'Brioche Artesano', price: 0 },
+                { id: 'B2', name: 'Potato Roll Premium', price: 1.00 },
+                { id: 'B3', name: 'Wrap de Lechuga', price: 0 },
+            ];
+
+            const sauces = [
+                { id: 'S1', name: 'Salsa Flat Core', price: 0.50 },
+                { id: 'S2', name: 'Alioli Trufa Negra', price: 1.50 },
+                { id: 'S3', name: 'Honey Sriracha', price: 0.80 },
+                { id: 'S4', name: 'Mayo Ahumada', price: 0.50 },
+            ];
+
+            const toppings = [
+                { id: 'T1', name: 'Bacon Ahumado', price: 1.50 },
+                { id: 'T2', name: 'Cebolla Caramelizada', price: 0.80 },
+                { id: 'T3', name: 'Doble Cheddar', price: 1.20 },
+                { id: 'T4', name: 'Huevo de Corral', price: 1.50 },
+                { id: 'T5', name: 'Pepinillos', price: 0.50 },
+            ];
+
+            const toggleSelection = (item, list, setList) => {
+                if (list.find(i => i.id === item.id)) {
+                    setList(list.filter(i => i.id !== item.id));
+                } else {
+                    setList([...list, item]);
+                }
+            };
+
+            const calculateCurrentBurgerTotal = () => {
+                let total = (selectedPatty?.price || 0) + (selectedBun?.price || 0);
+                total += selectedSauces.reduce((acc, s) => acc + s.price, 0);
+                total += extras.reduce((acc, t) => acc + t.price, 0);
+                return total;
+            };
+
+            const addToCart = () => {
+                if (!selectedPatty || !selectedBun) return;
+                
+                const newBurger = {
+                    id: Date.now(),
+                    patty: selectedPatty,
+                    bun: selectedBun,
+                    sauces: [...selectedSauces],
+                    extras: [...extras],
+                    price: calculateCurrentBurgerTotal()
+                };
+                
+                setCart([...cart, newBurger]);
+                
+                // Reset form
+                setSelectedPatty(null);
+                setSelectedBun(null);
+                setSelectedSauces([]);
+                setExtras([]);
+            };
+
+            const removeFromCart = (id) => {
+                setCart(cart.filter(item => item.id !== id));
+            };
+
+            const totalCartPrice = cart.reduce((acc, item) => acc + item.price, 0).toFixed(2);
+
+            const handleWhatsAppOrder = () => {
+                if (!customerName || !pickupTime || cart.length === 0) return;
+                
+                let cartDetails = cart.map((item, index) => {
+                    const sauceNames = item.sauces.map(s => s.name).join(', ') || 'Ninguna';
+                    const toppingNames = item.extras.map(t => t.name).join(', ') || 'Ninguno';
+                    return `BURGER ${index + 1}\nCarne: ${item.patty.name}\nPan: ${item.bun.name}\nSalsas: ${sauceNames}\nExtras: ${toppingNames}\n`;
+                }).join('\n');
+
+                const msg = `PEDIDO FLAT CADIZ\n\nNombre: ${customerName}\nRecogida: ${pickupTime}h\n\nPRODUCTOS:\n${cartDetails}\nTOTAL: ${totalCartPrice}€`;
+                window.open(`https://wa.me/34601319804?text=${encodeURIComponent(msg)}`, '_blank');
+            };
+
+            return (
+                <div className="min-h-screen">
+                    <nav className={`fixed top-0 w-full z-[100] transition-soft px-10 py-8 ${scrolled ? 'bg-white/95 backdrop-blur-sm py-5 shadow-sm' : ''}`}>
+                        <div className="max-w-screen-2xl mx-auto flex justify-between items-center">
+                            <div className="font-title text-xl font-bold tracking-tighter cursor-pointer" onClick={() => window.scrollTo(0,0)}>
+                                FLAT.
+                            </div>
+                            <div className="flex items-center gap-10">
+                                <div className="hidden md:flex gap-12 text-[10px] font-semibold uppercase tracking-[0.3em] opacity-60">
+                                    <a href="#atelier" className="hover:opacity-100 transition-opacity">El Atelier</a>
+                                    <a href="#contacto" className="hover:opacity-100 transition-opacity">Contacto</a>
+                                </div>
+                                <div className="text-[10px] font-bold uppercase tracking-widest bg-[#4D0011] text-white px-4 py-2 rounded-sm shadow-lg">
+                                    {cart.length} Burgers
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <section className="h-[70vh] flex items-center justify-center px-6 text-center">
+                        <div className="space-y-8 animate-in fade-in zoom-in duration-700">
+                            <h1 className="font-title text-6xl md:text-[9rem] font-bold leading-none tracking-tighter uppercase">
+                                SMASH <br/> <span className="font-light italic opacity-20">ATELIER</span>
+                            </h1>
+                            <div className="pt-6">
+                                <button onClick={() => document.getElementById('atelier').scrollIntoView()} className="btn-minimal">
+                                    Configurar Pedido
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="atelier" className="py-20 px-10">
+                        <div className="max-w-7xl mx-auto">
+                            <h2 className="font-title text-4xl mb-24 text-center uppercase tracking-[0.2em]">Diseña tu Selección</h2>
+                            <div className="grid lg:grid-cols-12 gap-20">
+                                
+                                <div className="lg:col-span-7 space-y-24">
+                                    <div className="space-y-8">
+                                        <p className="step-label">01. Selección de Base</p>
+                                        <div className="grid grid-cols-1 gap-3">
+                                            {patties.map((p) => (
+                                                <div 
+                                                    key={p.id} 
+                                                    onClick={() => setSelectedPatty(p)}
+                                                    className={`group py-5 px-8 border-thin transition-soft cursor-pointer flex justify-between items-center option-item ${selectedPatty?.id === p.id ? 'option-selected' : ''}`}
+                                                >
+                                                    <span className="font-title text-lg uppercase font-bold tracking-tight">{p.name}</span>
+                                                    <span className="text-sm font-bold">{p.price.toFixed(2)}€</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-8">
+                                        <p className="step-label">02. El Soporte</p>
+                                        <div className="grid md:grid-cols-3 gap-3">
+                                            {buns.map((b) => (
+                                                <div 
+                                                    key={b.id} 
+                                                    onClick={() => setSelectedBun(b)} 
+                                                    className={`py-4 px-4 border-thin text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-soft option-item text-center flex flex-col gap-2 ${selectedBun?.id === b.id ? 'option-selected' : ''}`}
+                                                >
+                                                    <span>{b.name}</span>
+                                                    {b.price > 0 && <span className="opacity-60">+{b.price.toFixed(2)}€</span>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-8">
+                                        <p className="step-label">03. Las Salsas</p>
+                                        <div className="grid md:grid-cols-2 gap-3">
+                                            {sauces.map((s) => (
+                                                <div 
+                                                    key={s.id} 
+                                                    onClick={() => toggleSelection(s, selectedSauces, setSelectedSauces)} 
+                                                    className={`py-4 px-6 border-thin text-[11px] font-bold uppercase tracking-widest cursor-pointer transition-soft option-item flex justify-between items-center ${selectedSauces.find(i => i.id === s.id) ? 'option-selected' : ''}`}
+                                                >
+                                                    <span>{s.name}</span>
+                                                    <span className="text-[10px]">+{s.price.toFixed(2)}€</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-8">
+                                        <p className="step-label">04. Toppings & Extras</p>
+                                        <div className="flex flex-wrap gap-3">
+                                            {toppings.map((t) => (
+                                                <div 
+                                                    key={t.id} 
+                                                    onClick={() => toggleSelection(t, extras, setExtras)}
+                                                    className={`px-8 py-4 border-thin text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-soft option-item flex items-center gap-4 ${extras.find(i => i.id === t.id) ? 'option-selected' : ''}`}
+                                                >
+                                                    <span>{t.name}</span>
+                                                    <span className="opacity-60">+{t.price.toFixed(2)}€</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <button 
+                                        onClick={addToCart}
+                                        disabled={!selectedPatty || !selectedBun}
+                                        className="w-full py-6 border-2 border-[#4D0011] font-bold uppercase text-[11px] tracking-[0.4em] hover:bg-[#4D0011] hover:text-white transition-all disabled:opacity-20 disabled:cursor-not-allowed shadow-sm"
+                                    >
+                                        Añadir al Carrito — {calculateCurrentBurgerTotal().toFixed(2)}€
+                                    </button>
+                                </div>
+
+                                <div className="lg:col-span-5">
+                                    <div className="sticky top-32 space-y-12 bg-white p-10 border-thin shadow-2xl rounded-sm">
+                                        <div className="space-y-8">
+                                            <div className="flex justify-between items-end">
+                                                <p className="step-label">Tu Carrito</p>
+                                                <span className="text-[10px] font-bold opacity-30">{cart.length} Artículos</span>
+                                            </div>
+                                            
+                                            <div className="cart-item-list space-y-6">
+                                                {cart.length === 0 ? (
+                                                    <div className="py-10 text-center space-y-4">
+                                                        <p className="text-[11px] opacity-30 italic">Tu selección está vacía.</p>
+                                                    </div>
+                                                ) : (
+                                                    cart.map((item, idx) => (
+                                                        <div key={item.id} className="group flex justify-between items-start border-b border-black/5 pb-6">
+                                                            <div className="text-[10px] font-medium tracking-tight uppercase space-y-2 text-left">
+                                                                <p className="font-bold text-xs">#{idx + 1} {item.patty.name}</p>
+                                                                <p className="opacity-50 italic">{item.bun.name}</p>
+                                                                {item.sauces.length > 0 && (
+                                                                    <p className="text-[8px] opacity-40 italic">Salsas: {item.sauces.map(s => s.name).join(', ')}</p>
+                                                                )}
+                                                                {item.extras.length > 0 && (
+                                                                    <p className="text-[8px] opacity-40 italic">Extras: {item.extras.map(e => e.name).join(', ')}</p>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex flex-col items-end gap-3">
+                                                                <span className="text-xs font-bold">{item.price.toFixed(2)}€</span>
+                                                                <button onClick={() => removeFromCart(item.id)} className="text-[8px] text-red-900 uppercase font-black tracking-widest hover:underline">Eliminar</button>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="pt-8 border-t-2 border-[#4D0011]">
+                                            <div className="flex justify-between items-end mb-10">
+                                                <p className="step-label">Total Pedido</p>
+                                                <p className="font-title text-6xl font-bold tracking-tighter">{totalCartPrice}€</p>
+                                            </div>
+                                            
+                                            {!showCheckout ? (
+                                                <button 
+                                                    onClick={() => setShowCheckout(true)}
+                                                    disabled={cart.length === 0}
+                                                    className="w-full py-6 bg-[#4D0011] text-white text-[11px] font-bold uppercase tracking-[0.4em] hover:bg-[#630d16] transition-colors disabled:opacity-10 shadow-xl"
+                                                >
+                                                    Finalizar Compra
+                                                </button>
+                                            ) : (
+                                                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 text-left">
+                                                    <div className="space-y-4">
+                                                        <div className="space-y-1">
+                                                            <label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Nombre para recogida</label>
+                                                            <input 
+                                                                type="text" 
+                                                                placeholder="Nombre" 
+                                                                className="w-full bg-transparent border-b border-[#4D0011] py-3 text-xs focus:outline-none font-medium"
+                                                                value={customerName}
+                                                                onChange={(e) => setCustomerName(e.target.value)}
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <label className="text-[9px] font-bold uppercase tracking-widest opacity-40">Hora estimada</label>
+                                                            <input 
+                                                                type="time" 
+                                                                className="w-full bg-transparent border-b border-[#4D0011] py-3 text-xs focus:outline-none font-medium"
+                                                                value={pickupTime}
+                                                                onChange={(e) => setPickupTime(e.target.value)}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex flex-col gap-3">
+                                                        <button 
+                                                            onClick={handleWhatsAppOrder}
+                                                            disabled={!customerName || !pickupTime}
+                                                            className="w-full py-5 bg-[#4D0011] text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-30 shadow-lg"
+                                                        >
+                                                            Pedir vía WhatsApp
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => setShowCheckout(false)}
+                                                            className="w-full py-4 text-[9px] font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity"
+                                                        >
+                                                            Volver al Carrito
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <footer id="contacto" className="py-24 px-10 border-t-thin text-center space-y-8 mt-20">
+                        <div className="font-title text-2xl font-bold tracking-[0.4em] opacity-40">FLAT — CÁDIZ</div>
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-medium tracking-[0.5em] opacity-60 uppercase">Avenida Cayetano del Toro, 12.</p>
+                            <p className="text-[9px] font-light tracking-[0.3em] opacity-30 uppercase italic">Smash Burgers de Autor</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
